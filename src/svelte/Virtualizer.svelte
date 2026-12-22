@@ -39,6 +39,7 @@
     itemProps,
     scrollRef,
     windowScroll = false,
+    anchorInset = 0,
     bufferSize,
     itemSize,
     ssrCount,
@@ -56,7 +57,7 @@
   }: Props = $props();
 
   const layout = createListLayout(data.length, itemSize, cache);
-  const store = createVirtualStore(layout, ssrCount);
+  const store = createVirtualStore(layout, ssrCount, () => anchorInset);
   const createDriver = windowScroll ? createWindowDriver : createContainerDriver;
   const driver = createDriver(store, layout, horizontal);
   store.$subscribe(UPDATE_VIRTUAL_STATE, () => {

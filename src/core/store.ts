@@ -149,6 +149,7 @@ export const createVirtualStore = (
     $isEstimating: isEstimating,
   }: Layout,
   ssrCount: number = 0,
+  getAnchorInset?: () => number,
 ): VirtualStore => {
   let isSSR = !!ssrCount;
   let stateVersion: StateVersion = 1;
@@ -193,7 +194,8 @@ export const createVirtualStore = (
         // Use "<=" instead of "<" here so the item whose bottom rests exactly on the viewport top (the row directly above an item anchored to the top) is compensated too.
         itemOffset + itemSize <= start
       : // https://github.com/inokawa/virtua/pull/868
-        itemOffset < start && itemOffset + itemSize < start + viewportSize;
+        itemOffset < start &&
+        itemOffset + itemSize < getVisibleOffset() + viewportSize;
   };
 
   const applyJump = (j: number) => {
@@ -241,7 +243,10 @@ export const createVirtualStore = (
     // Otherwise we should maintain visible position
 
     // The anchor is the first item not to keep
-    const start = getVisibleOffset();
+    // A sticky header hides rows without changing the bottom edge or the render range.
+    const inset = getAnchorInset?.() ?? 0;
+    // Scroll offsets can round to an integer even when row heights are fractional.
+    const start = getVisibleOffset() + (inset > 0 ? inset + 0.5 : 0);
     let anchorIndex = findIndex(start);
     // Before the item at the start of the viewport, only the empty items at the start may not be kept
     while (anchorIndex > 0 && !shouldKeep(anchorIndex - 1, start)) {

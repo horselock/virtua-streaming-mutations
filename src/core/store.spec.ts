@@ -15,6 +15,15 @@ import {
 } from "./store.js";
 
 describe("createVirtualStore", () => {
+  it("anchors below a sticky header when a hidden row grows", () => {
+    const store = createVirtualStore(createListLayout(10, 100), 0, () => 44);
+    store.$update(ACTION_VIEWPORT_RESIZE, 500);
+    store.$update(ACTION_SCROLL, 255.7);
+    store.$update(ACTION_SCROLL_END);
+    store.$update(ACTION_ITEM_RESIZE, [[2, 410]]);
+    expect(store._flushJump()[0]).toBe(310);
+  });
+
   describe("followEnd", () => {
     // Ten 100px items in a 500px viewport, scrolled to the end at 500.
     const atEnd = (followEnd = true) => {

@@ -169,6 +169,15 @@ const createResizeObserver = (
   let ro: ResizeObserver | undefined;
   let win: Window & typeof globalThis;
   let delivering: readonly ResizeObserverEntry[] | null = NULL;
+  const pending = new Map<HTMLElement, number>();
+
+  const cancelPending = (e: HTMLElement) => {
+    const frame = pending.get(e);
+    if (frame !== undefined) {
+      win.cancelAnimationFrame(frame);
+      pending.delete(e);
+    }
+  };
 
   return {
     _observe(e: HTMLElement) {
@@ -187,20 +196,26 @@ const createResizeObserver = (
           });
         });
       }
+      cancelPending(e);
       if (delivering && !delivering.some((en) => en.target.contains(e))) {
         // https://www.w3.org/TR/resize-observer/#deliver-resize-error
         // https://www.w3.org/TR/resize-observer/#html-event-loop
-        win.requestAnimationFrame(() => {
+        const frame = win.requestAnimationFrame(() => {
+          pending.delete(e);
           e.isConnected && ro!.observe(e);
         });
+        pending.set(e, frame);
       } else {
         ro.observe(e);
       }
     },
     _unobserve(e: HTMLElement) {
+      cancelPending(e);
       ro!.unobserve(e);
     },
     _dispose() {
+      pending.forEach((frame) => win.cancelAnimationFrame(frame));
+      pending.clear();
       ro && ro.disconnect();
     },
   };

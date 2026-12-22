@@ -53,6 +53,8 @@ export interface VirtualizerProps<T> {
    * Reference to the scrollable element. The default will get the direct parent element of virtualizer.
    */
   scrollRef?: HTMLElement;
+  /** Use the document viewport instead of an element. Set at mount. */
+  windowScroll?: boolean;
   /**
    * Item size hint for unmeasured items in pixels. It will help to reduce scroll jump when items are measured if used properly.
    *

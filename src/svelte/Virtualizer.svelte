@@ -13,6 +13,7 @@
     UPDATE_SCROLL_EVENT,
     UPDATE_VIRTUAL_STATE,
     createContainerDriver,
+    createWindowDriver,
     createVirtualStore,
     createListLayout,
     getScrollSize as _getScrollSize,
@@ -37,6 +38,7 @@
     item: itemAs,
     itemProps,
     scrollRef,
+    windowScroll = false,
     bufferSize,
     itemSize,
     ssrCount,
@@ -55,7 +57,8 @@
 
   const layout = createListLayout(data.length, itemSize, cache);
   const store = createVirtualStore(layout, ssrCount);
-  const driver = createContainerDriver(store, layout, horizontal);
+  const createDriver = windowScroll ? createWindowDriver : createContainerDriver;
+  const driver = createDriver(store, layout, horizontal);
   store.$subscribe(UPDATE_VIRTUAL_STATE, () => {
     stateVersion = store.$getStateVersion();
   });
@@ -187,7 +190,7 @@
   });
 
   $effect.pre(() => {
-    store.$update(ACTION_START_OFFSET_CHANGE, startMargin);
+    if (!windowScroll) store.$update(ACTION_START_OFFSET_CHANGE, startMargin);
   });
 
   let prevStateVersion: StateVersion | undefined;

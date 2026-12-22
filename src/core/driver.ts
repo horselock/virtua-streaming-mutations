@@ -180,7 +180,11 @@ const createResizeObserver = (
         ro = new win.ResizeObserver((entries) => {
           delivering = entries;
           cb(entries);
-          delivering = NULL;
+          // Svelte mounts newly visible siblings in the microtask queued by cb.
+          // They still belong to this ResizeObserver delivery cycle.
+          microtask(() => {
+            delivering = NULL;
+          });
         });
       }
       if (delivering && !delivering.some((en) => en.target.contains(e))) {

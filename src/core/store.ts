@@ -184,7 +184,11 @@ export const createVirtualStore = (
     (_atEnd =
       _atEnd || (!_released && getDistanceFromEnd() <= AT_END_TOLERANCE));
 
-  const shouldKeep = (index: number, start: number): boolean => {
+  const shouldKeep = (
+    index: number,
+    start: number,
+    rounding: number,
+  ): boolean => {
     const itemOffset = getItemOffset(index);
     const itemSize = getItemSize(index);
     return _scrollDirection !== SCROLL_DOWN && _scrollMode === SCROLL_BY_NATIVE
@@ -192,10 +196,10 @@ export const createVirtualStore = (
         // https://github.com/inokawa/virtua/discussions/865
         // https://github.com/inokawa/virtua/issues/893
         // Use "<=" instead of "<" here so the item whose bottom rests exactly on the viewport top (the row directly above an item anchored to the top) is compensated too.
-        itemOffset + itemSize <= start
+        itemOffset + itemSize <= start + rounding
       : // https://github.com/inokawa/virtua/pull/868
         itemOffset < start &&
-        itemOffset + itemSize < getVisibleOffset() + viewportSize;
+          itemOffset + itemSize < getVisibleOffset() + viewportSize;
   };
 
   const applyJump = (j: number) => {
@@ -246,14 +250,15 @@ export const createVirtualStore = (
     // A sticky header hides rows without changing the bottom edge or the render range.
     const inset = getAnchorInset?.() ?? 0;
     // Scroll offsets can round to an integer even when row heights are fractional.
-    const start = getVisibleOffset() + (inset > 0 ? inset + 0.5 : 0);
+    const rounding = inset > 0 ? 0.5 : 0;
+    const start = getVisibleOffset() + inset;
     let anchorIndex = findIndex(start);
     // Before the item at the start of the viewport, only the empty items at the start may not be kept
-    while (anchorIndex > 0 && !shouldKeep(anchorIndex - 1, start)) {
+    while (anchorIndex > 0 && !shouldKeep(anchorIndex - 1, start, rounding)) {
       anchorIndex--;
     }
     // From the item at the start of the viewport, the items starting above the viewport may be kept, which can be several in masonry as they are in different lanes
-    while (anchorIndex < length && shouldKeep(anchorIndex, start)) {
+    while (anchorIndex < length && shouldKeep(anchorIndex, start, rounding)) {
       anchorIndex++;
     }
     return anchorIndex;
